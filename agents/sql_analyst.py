@@ -107,14 +107,23 @@ def canceled_sql(state: AgentSchema) -> AgentSchema:
 def execute_sql(state: AgentSchema) -> AgentSchema:
     sql_query = state.generated_sql_query
 
-    conn_details = {
-        "host": os.environ['host'],
-        "port": os.environ['port'],
-        "user": os.environ['user'],
-        "password": os.environ['password'],
-        "dbname": os.environ['database']
-    }
+    # conn_details = {
+    #     "host": os.environ['host'],
+    #     "port": os.environ['port'],
+    #     "user": os.environ['user'],
+    #     "password": os.environ['password'],
+    #     "dbname": os.environ['database']
+    # }
 
+    conn_details = {
+    "host": os.environ["app_host"],
+    "port": os.environ["app_port"],
+    "user": os.environ["app_user"],
+    "password": os.environ["app_password"],
+    "dbname": os.environ["app_database"],
+    "sslmode": "require"
+    }
+    
     obj = DatabaseUtil(conn_details)
 
     execution_result = obj.execute_sql(sql_query)  # Execute the SQL query on the database

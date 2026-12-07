@@ -82,21 +82,130 @@ class ETLTools:
         return top_3_rows
 
 
-    def execute_code(self,code:str):
-        """
-        This tool executes the provided code and returns the output.
+    def execute_transformations(
+        self,
+        file_path: str,
+        operations: list,
+        output_folder: str,
+        output_format: str
+    ):
+        """Apply predefined Pandas transformations without executing Python code."""
 
-        Args:
-            code (str): The code to be executed.
-        Returns:
-            str: The output of the executed code or an error message if execution fails.
-        """
+        project_root = Path(__file__).resolve().parent.parent
+        data_dir = (project_root / "data").resolve()
 
         try:
-            exec(code)
-            return "Code executed successfully."
+            # Load source file safely
+            file_path = Path(file_path)
+
+            if not file_path.is_absolute():
+                file_path = data_dir / file_path
+
+            file_path = file_path.resolve()
+
+            if not file_path.is_relative_to(data_dir):
+                return "Error: Input must be inside the data directory."
+
+            if file_path.suffix.lower() == ".csv":
+                df = pd.read_csv(file_path)
+            elif file_path.suffix.lower() == ".json":
+                df = pd.read_json(file_path, lines=True)
+            elif file_path.suffix.lower() == ".parquet":
+                df = pd.read_parquet(file_path)
+            else:
+                return "Error: Unsupported input format."
+
+            # Apply predefined operations
+            for operation in operations:
+
+                if operation["type"] == "filter":
+                    column = operation["column"]
+
+                    if column not in df.columns:
+                        return f"Error: Column '{column}' not found."
+
+                    if operation["operator"] == "eq":
+                        df = df[df[column] == operation["value"]]
+
+                    elif operation["operator"] == "contains":
+                        df = df[
+                            df[column].astype(str).str.contains(
+                                str(operation["value"]),
+                                case=False,
+                                na=False,
+                                regex=False
+                            )
+                        ]
+
+                    else:
+                        return "Error: Unsupported filter operator."
+
+                elif operation["type"] == "select":
+                    columns = operation["columns"]
+
+                    if not all(column in df.columns for column in columns):
+                        return "Error: Invalid column selection."
+
+                    df = df[columns]
+
+                elif operation["type"] == "sort":
+                    column = operation["column"]
+
+                    if column not in df.columns:
+                        return f"Error: Column '{column}' not found."
+
+                    df = df.sort_values(
+                        column,
+                        ascending=operation.get("ascending", True)
+                    )
+
+                elif operation["type"] == "dropna":
+                    columns = operation["columns"]
+
+                    if not all(column in df.columns for column in columns):
+                        return "Error: Invalid columns for dropna."
+
+                    df = df.dropna(subset=columns)
+
+                else:
+                    return f"Error: Unsupported operation '{operation['type']}'."
+
+            # Restrict output directory
+            output_folder = Path(output_folder)
+
+            if not output_folder.is_absolute():
+                output_folder = project_root / output_folder
+
+            output_folder = output_folder.resolve()
+            allowed_folder = (data_dir / "transform").resolve()
+
+            if not output_folder.is_relative_to(allowed_folder):
+                return "Error: Output must be inside data/transform."
+
+            if output_format not in {"csv", "json", "parquet"}:
+                return "Error: Unsupported output format."
+
+            output_folder.mkdir(parents=True, exist_ok=True)
+
+            output_file = output_folder / f"transformed_data.{output_format}"
+
+            if output_format == "csv":
+                df.to_csv(output_file, index=False)
+
+            elif output_format == "json":
+                df.to_json(output_file, orient="records", lines=True)
+
+            elif output_format == "parquet":
+                df.to_parquet(output_file, index=False)
+
+            return (
+                f"Transformation successful!\n"
+                f"Rows: {len(df)}\n"
+                f"Saved to: {output_file}"
+            )
+
         except Exception as e:
-            return f"Failed to execute code: {e}"
+            return f"Transformation failed: {e}"
 
 
 if __name__ == "__main__":

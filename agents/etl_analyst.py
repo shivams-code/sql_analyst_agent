@@ -1,5 +1,6 @@
 import os
 import sys
+import json
 
 sys.path.append(os.path.abspath(os.path.join(os.path.dirname(__file__), '..')))
 
@@ -52,29 +53,72 @@ def transform_load_tool(input_file_path:str,output_folder:str,output_format:str,
     llm = pick_llm("high")
 
     prompt = f"""
-            You are a Python Data Analyst who uses Pandas to analyze data. 
-            You need to provide only the Pandas Code that will help to perform the right ETL operations on the data stored in the file : {input_file_path}
-            as per the user's question. Do not provide any explanation or comments, only
-            the code should be provided. The code should be in a format that can be executed 
-            in a Python environment with Pandas installed. 
-            Don't write anything else than Pandas Code. \n
-            
-            Create the Pandas Dataframe from the data stored in the file : {input_file_path} and then 
-            write the code to transform and save the data at {output_folder}.
-            Here's the user's question: {user_question}\n
-            Here's the context of the data you will be analyzing: {top_3_rows}\n
+                You are a data transformation assistant.
 
-        """
+                The user wants to transform a dataset.
 
-    response = llm.invoke(prompt).content 
+                Here are the first 3 rows of the dataset:
+                {top_3_rows}
 
-    # Optional Cleaning
-    pandas_code = response.strip().strip('```').strip().lstrip('python').strip()
+                User request:
+                {user_question}
 
-    # Execute the Pandas code
-    results = etl_tools.execute_code(pandas_code)
+                Generate a JSON object containing the required transformations.
 
-    return f"The data is transformed and saved at {output_folder} in {output_format} format. \n\n Pandas Code Executed: \n {pandas_code} \n\n Execution Result: \n {results}"
+                You are allowed to use ONLY these operations:
+
+                1. filter
+                - column: column name
+                - condition: "eq" or "contains"
+                - value: value to compare against
+
+                2. select
+                - columns: list of column names to keep
+
+                3. sort
+                - column: column name
+                - ascending: true or false
+
+                4. dropna
+                - columns: list of columns to check for missing values
+
+                Rules:
+                - Return ONLY valid JSON.
+                - Do not include Markdown code fences.
+                - Do not generate Python code.
+                - Do not use any operation outside the allowed list.
+                - Use the exact column names from the dataset.
+                - If no transformation is required, return an empty operations list.
+
+                Required JSON format:
+                {{
+                    "operations": [
+                        {{
+                            "type": "filter",
+                            "column": "column_name",
+                            "condition": "eq",
+                            "value": "value"
+                        }}
+                    ]
+                }}
+                """
+
+    response = llm.invoke(prompt).content
+
+    try:
+        transformations = json.loads(response)
+
+        results = etl_tools.execute_transformations(
+            file_path=input_file_path,
+            operations=transformations["operations"],
+            output_folder=output_folder,
+            output_format=output_format
+        )
+
+        return results
+
+    except json.JSONDecodeError:
+        return "Error: LLM returned invalid JSON."
 
 
 # Toolkit 

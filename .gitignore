@@ -1,0 +1,63 @@
+# ==============================
+# Python cache and generated files
+# ==============================
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+wheels/
+
+# ==============================
+# Virtual environments
+# ==============================
+.venv/
+venv/
+env/
+
+# ==============================
+# Environment variables / secrets
+# ==============================
+.env
+.env.*
+!.env.example
+
+.streamlit/secrets.toml
+
+# ==============================
+# IDE and editor files
+# ==============================
+.vscode/
+.idea/
+
+# ==============================
+# Generated ETL output files
+# ==============================
+data/
+data/extract/*
+data/transform/*
+
+# ==============================
+# Generated graph visualizations
+# ==============================
+*_graph.png
+
+# ==============================
+# Temporary project files
+# ==============================
+folder_structure.txt
+test_schema_deails.txt
+
+# ==============================
+# Logs and OS files
+# ==============================
+*.log
+.DS_Store
+Thumbs.db
+
+# ==============================
+# Jupyter
+# ==============================
+.ipynb_checkpoints/
+
+src/

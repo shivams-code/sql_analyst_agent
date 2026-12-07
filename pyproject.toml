@@ -1,0 +1,27 @@
+[project]
+name = "sql-analyst-agent"
+version = "0.1.0"
+description = "Add your description here"
+readme = "README.md"
+authors = [
+    { name = "Shivam Sharma", email = "iamshivam152@gmail.com" }
+]
+requires-python = ">=3.14"
+dependencies = [
+    "ipython>=9.19.1",
+    "langchain>=1.5.2",
+    "langchain-groq>=1.2.1",
+    "langgraph>=1.2.25",
+    "pandas>=3.1.2",
+    "psycopg2-binary>=2.9.13",
+    "pydantic>=2.14.4",
+    "python-dotenv>=1.2.4",
+    "streamlit>=1.68.0",
+]
+
+[project.scripts]
+sql-analyst-agent = "sql_analyst_agent:main"
+
+[build-system]
+requires = ["uv_build>=0.12.23,<0.13.0"]
+build-backend = "uv_build"
